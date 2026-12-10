@@ -1,0 +1,257 @@
+{%- liquid
+  assign new_label = block.settings.new_badge_text | default: 'New' | strip
+  if new_label == blank
+    assign new_label = 'New'
+  endif
+
+  assign sale_label = block.settings.sale_badge_text | default: 'Sale' | strip
+  if sale_label == blank
+    assign sale_label = 'Sale'
+  endif
+
+  assign low_stock_label = block.settings.low_stock_badge_text | default: 'Low Stock' | strip
+  if low_stock_label == blank
+    assign low_stock_label = 'Low Stock'
+  endif
+
+  assign pad_y = block.settings.badge_padding | default: 3 | plus: 0
+  assign pad_x = pad_y | times: 2
+  if pad_x < 6
+    assign pad_x = 6
+  endif
+-%}
+
+<script type="application/json" id="pb-embed-data" data-pb-embed>
+  {
+    "position": {{ block.settings.card_position | json }},
+    "layout": {{ block.settings.layout | json }},
+    "labels": {
+      "new": {{ new_label | json }},
+      "sale": {{ sale_label | json }},
+      "lowStock": {{ low_stock_label | json }}
+    },
+    "styles": {
+      "--pb-new-bg": {{ block.settings.new_bg_color | json }},
+      "--pb-new-color": {{ block.settings.new_text_color | json }},
+      "--pb-sale-bg": {{ block.settings.sale_bg_color | json }},
+      "--pb-sale-color": {{ block.settings.sale_text_color | json }},
+      "--pb-low-stock-bg": {{ block.settings.low_stock_bg_color | json }},
+      "--pb-low-stock-color": {{ block.settings.low_stock_text_color | json }},
+      "--pb-custom-bg": {{ block.settings.custom_bg_color | json }},
+      "--pb-custom-color": {{ block.settings.custom_text_color | json }},
+      "--pb-font-size": "{{ block.settings.font_size }}px",
+      "--pb-radius": "{{ block.settings.border_radius }}px",
+      "--pb-gap": "{{ block.settings.badge_gap }}px",
+      "--pb-pad-y": "{{ pad_y }}px",
+      "--pb-pad-x": "{{ pad_x }}px"
+    },
+    "products": {
+      {%- assign has_written = false -%}
+      {%- if request.page_type == 'collection' and collection != blank -%}
+        {%- for p in collection.products limit: 50 -%}
+          {%- capture badge_json -%}{% render 'badge-renderer', product: p, variant: p.selected_or_first_available_variant, settings: block.settings, mode: 'json' %}{%- endcapture -%}
+          {%- assign clean_badge_json = badge_json | remove: '<!-- BEGIN app snippet: badge-renderer -->' | remove: '<!-- END app snippet -->' | strip -%}
+          {%- if clean_badge_json != blank -%}
+            {%- if has_written %},{% endif -%}
+            {%- assign has_written = true -%}
+            {{ p.handle | json }}: {{ clean_badge_json }}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- elsif request.page_type == 'search' and search.performed -%}
+        {%- for item in search.results limit: 50 -%}
+          {%- if item.object_type == 'product' -%}
+            {%- capture badge_json -%}{% render 'badge-renderer', product: item, variant: item.selected_or_first_available_variant, settings: block.settings, mode: 'json' %}{%- endcapture -%}
+            {%- assign clean_badge_json = badge_json | remove: '<!-- BEGIN app snippet: badge-renderer -->' | remove: '<!-- END app snippet -->' | strip -%}
+            {%- if clean_badge_json != blank -%}
+              {%- if has_written %},{% endif -%}
+              {%- assign has_written = true -%}
+              {{ item.handle | json }}: {{ clean_badge_json }}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- elsif request.page_type == 'product' and product != blank -%}
+        {%- capture badge_json -%}{% render 'badge-renderer', product: product, variant: product.selected_or_first_available_variant, settings: block.settings, mode: 'json' %}{%- endcapture -%}
+        {%- assign clean_badge_json = badge_json | remove: '<!-- BEGIN app snippet: badge-renderer -->' | remove: '<!-- END app snippet -->' | strip -%}
+        {%- if clean_badge_json != blank -%}
+          {{ product.handle | json }}: {{ clean_badge_json }}
+        {%- endif -%}
+      {%- endif -%}
+    }
+  }
+</script>
+
+{% schema %}
+{
+  "name": "Product Card Badges",
+  "target": "body",
+  "stylesheet": "product-badges.css",
+  "javascript": "product-badges.js",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_new_badge",
+      "label": "Enable New badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sale_badge",
+      "label": "Enable Sale badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_low_stock_badge",
+      "label": "Enable Low Stock badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_custom_badge",
+      "label": "Enable Custom metafield badge",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "new_days",
+      "label": "New product duration (days)",
+      "default": 30
+    },
+    {
+      "type": "number",
+      "id": "low_stock_threshold",
+      "label": "Low stock inventory threshold",
+      "default": 5
+    },
+    {
+      "type": "text",
+      "id": "new_badge_text",
+      "label": "New badge text",
+      "default": "New"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "default": "Sale"
+    },
+    {
+      "type": "text",
+      "id": "low_stock_badge_text",
+      "label": "Low Stock badge text",
+      "default": "Low Stock"
+    },
+    {
+      "type": "color",
+      "id": "new_bg_color",
+      "label": "New badge background",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "new_text_color",
+      "label": "New badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "sale_bg_color",
+      "label": "Sale badge background",
+      "default": "#B91C1C"
+    },
+    {
+      "type": "color",
+      "id": "sale_text_color",
+      "label": "Sale badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "low_stock_bg_color",
+      "label": "Low Stock badge background",
+      "default": "#B45309"
+    },
+    {
+      "type": "color",
+      "id": "low_stock_text_color",
+      "label": "Low Stock badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "custom_bg_color",
+      "label": "Custom badge background",
+      "default": "#1D4ED8"
+    },
+    {
+      "type": "color",
+      "id": "custom_text_color",
+      "label": "Custom badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "select",
+      "id": "card_position",
+      "label": "Card badge position",
+      "options": [
+        { "value": "top-left", "label": "Top Left" },
+        { "value": "top-right", "label": "Top Right" },
+        { "value": "bottom-left", "label": "Bottom Left" },
+        { "value": "bottom-right", "label": "Bottom Right" }
+      ],
+      "default": "top-left"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Badge layout",
+      "options": [
+        { "value": "horizontal", "label": "Horizontal" },
+        { "value": "vertical", "label": "Vertical" }
+      ],
+      "default": "horizontal"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 11
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "badge_gap",
+      "label": "Gap between badges",
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 6
+    },
+    {
+      "type": "range",
+      "id": "badge_padding",
+      "label": "Badge padding",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "default": 3
+    }
+  ]
+}
+{% endschema %}
+

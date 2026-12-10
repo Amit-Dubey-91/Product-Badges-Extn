@@ -1,0 +1,171 @@
+/* Scoped Product Badges styles */
+.pb-badges-root {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.5rem 0;
+}
+
+.pb-badges-root *,
+.pb-card-badges * {
+  box-sizing: border-box;
+}
+
+.pb-badges-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-gap, 8px);
+  align-items: center;
+  max-width: 100%;
+}
+
+.pb-badges-list:empty {
+  display: none;
+}
+
+/* Alignment */
+.pb-align--left .pb-badges-list {
+  justify-content: flex-start;
+}
+
+.pb-align--center .pb-badges-list {
+  justify-content: center;
+}
+
+.pb-align--right .pb-badges-list {
+  justify-content: flex-end;
+}
+
+/* Layout */
+.pb-layout--vertical .pb-badges-list {
+  flex-direction: column;
+}
+
+.pb-layout--vertical.pb-align--left .pb-badges-list {
+  align-items: flex-start;
+}
+
+.pb-layout--vertical.pb-align--center .pb-badges-list {
+  align-items: center;
+}
+
+.pb-layout--vertical.pb-align--right .pb-badges-list {
+  align-items: flex-end;
+}
+
+/* Individual Badge */
+.pb-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--pb-font-size, 12px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  padding: var(--pb-pad-y, 4px) var(--pb-pad-x, 10px);
+  border-radius: var(--pb-radius, 4px);
+  max-width: 100%;
+  word-break: break-word;
+  white-space: normal;
+  text-align: center;
+}
+
+.pb-badge--new {
+  background-color: var(--pb-new-bg, #111827);
+  color: var(--pb-new-color, #ffffff);
+}
+
+.pb-badge--sale {
+  background-color: var(--pb-sale-bg, #b91c1c);
+  color: var(--pb-sale-color, #ffffff);
+}
+
+.pb-badge--low-stock {
+  background-color: var(--pb-low-stock-bg, #b45309);
+  color: var(--pb-low-stock-color, #ffffff);
+}
+
+.pb-badge--custom {
+  background-color: var(--pb-custom-bg, #1d4ed8);
+  color: var(--pb-custom-color, #ffffff);
+}
+
+/* Product Card App Embed Positioning */
+.pb-card-badges {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pb-gap, 6px);
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+
+.pb-card-badges.pb-layout--vertical {
+  flex-direction: column;
+}
+
+.pb-card-pos--top-left {
+  top: 8px;
+  left: 8px;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.pb-card-pos--top-right {
+  top: 8px;
+  right: 8px;
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+.pb-card-pos--bottom-left {
+  bottom: 8px;
+  left: 8px;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.pb-card-pos--bottom-right {
+  bottom: 8px;
+  right: 8px;
+  justify-content: flex-end;
+  align-items: flex-end;
+}
+
+@media screen and (max-width: 749px) {
+  .pb-card-badges {
+    max-width: calc(100% - 12px);
+  }
+
+  .pb-card-pos--top-left {
+    top: 6px;
+    left: 6px;
+  }
+
+  .pb-card-pos--top-right {
+    top: 6px;
+    right: 6px;
+  }
+
+  .pb-card-pos--bottom-left {
+    bottom: 6px;
+    left: 6px;
+  }
+
+  .pb-card-pos--bottom-right {
+    bottom: 6px;
+    right: 6px;
+  }
+}
+
+/* Design Mode Placeholder */
+.pb-badges-placeholder {
+  padding: 10px 14px;
+  border: 1px dashed #9ca3af;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #4b5563;
+  background-color: #f9fafb;
+}
+

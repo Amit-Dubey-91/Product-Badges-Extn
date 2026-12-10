@@ -1,0 +1,125 @@
+{%- comment -%}
+  Shared badge evaluation and rendering snippet.
+
+  Accepts:
+  - product: {Object} Shopify product object (required)
+  - variant: {Object} Shopify variant object (optional; defaults to selected_or_first_available_variant)
+  - settings: {Object} Block settings object (required)
+  - mode: {String} 'html' (default) or 'json'
+{%- endcomment -%}
+
+{%- liquid
+  assign target_product = product
+  if target_product != blank
+    assign target_variant = variant | default: target_product.selected_or_first_available_variant
+
+    assign enable_new = settings.enable_new_badge
+    assign enable_sale = settings.enable_sale_badge
+    assign enable_low_stock = settings.enable_low_stock_badge
+    assign enable_custom = settings.enable_custom_badge
+
+    assign new_days = settings.new_days | default: 30 | plus: 0
+    if new_days < 0
+      assign new_days = 0
+    endif
+
+    assign low_stock_threshold = settings.low_stock_threshold | default: 5 | plus: 0
+    if low_stock_threshold < 1
+      assign low_stock_threshold = 1
+    endif
+
+    comment
+      1. New badge: created within new_days OR custom.is_new metafield is true
+    endcomment
+    assign show_new = false
+    if enable_new
+      assign is_new_meta = target_product.metafields.custom.is_new.value
+      if is_new_meta == true
+        assign show_new = true
+      else
+        assign now_ts = 'now' | date: '%s' | plus: 0
+        assign created_ts = target_product.created_at | date: '%s' | plus: 0
+        if created_ts > 0
+          assign age_seconds = now_ts | minus: created_ts
+          assign max_age_seconds = new_days | times: 86400
+          if age_seconds >= 0 and age_seconds <= max_age_seconds
+            assign show_new = true
+          endif
+        endif
+      endif
+    endif
+
+    comment
+      2. Sale badge: selected variant compare_at_price > price (same variant, non-zero)
+    endcomment
+    assign show_sale = false
+    if enable_sale and target_variant != blank
+      if target_variant.compare_at_price != blank and target_variant.compare_at_price > 0 and target_variant.compare_at_price > target_variant.price
+        assign show_sale = true
+      endif
+    endif
+
+    comment
+      3. Low Stock badge: inventory tracked, quantity > 0, quantity < threshold
+    endcomment
+    assign show_low_stock = false
+    if enable_low_stock and target_variant != blank
+      if target_variant.inventory_management != blank
+        assign qty = target_variant.inventory_quantity | plus: 0
+        if qty > 0 and qty < low_stock_threshold
+          assign show_low_stock = true
+        endif
+      endif
+    endif
+
+    comment
+      4. Custom badge: product.metafields.custom.badge_text.value non-empty
+    endcomment
+    assign show_custom = false
+    assign custom_text = ''
+    if enable_custom
+      assign raw_custom = target_product.metafields.custom.badge_text.value
+      if raw_custom != blank
+        assign custom_text = raw_custom | strip
+        if custom_text != blank
+          assign show_custom = true
+        endif
+      endif
+    endif
+
+    assign new_label = settings.new_badge_text | default: 'New' | strip
+    if new_label == blank
+      assign new_label = 'New'
+    endif
+
+    assign sale_label = settings.sale_badge_text | default: 'Sale' | strip
+    if sale_label == blank
+      assign sale_label = 'Sale'
+    endif
+
+    assign low_stock_label = settings.low_stock_badge_text | default: 'Low Stock' | strip
+    if low_stock_label == blank
+      assign low_stock_label = 'Low Stock'
+    endif
+  endif
+-%}
+
+{%- if target_product != blank -%}
+  {%- if mode == 'json' -%}
+    {"new":{{ show_new | json }},"sale":{{ show_sale | json }},"lowStock":{{ show_low_stock | json }},"custom":{{ show_custom | json }},"customText":{{ custom_text | json }}}
+  {%- else -%}
+    {%- if show_new -%}
+      <span class="pb-badge pb-badge--new" data-pb-badge="new">{{ new_label | escape }}</span>
+    {%- endif -%}
+    {%- if show_sale -%}
+      <span class="pb-badge pb-badge--sale" data-pb-badge="sale">{{ sale_label | escape }}</span>
+    {%- endif -%}
+    {%- if show_low_stock -%}
+      <span class="pb-badge pb-badge--low-stock" data-pb-badge="low_stock">{{ low_stock_label | escape }}</span>
+    {%- endif -%}
+    {%- if show_custom -%}
+      <span class="pb-badge pb-badge--custom" data-pb-badge="custom">{{ custom_text | escape }}</span>
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}
+

@@ -1,0 +1,295 @@
+{%- liquid
+  assign target_product = block.settings.product | default: product
+  assign selected_variant = target_product.selected_or_first_available_variant
+
+  assign new_days = block.settings.new_days | default: 30 | plus: 0
+  if new_days < 0
+    assign new_days = 0
+  endif
+
+  assign low_stock_threshold = block.settings.low_stock_threshold | default: 5 | plus: 0
+  if low_stock_threshold < 1
+    assign low_stock_threshold = 1
+  endif
+
+  assign pad_y = block.settings.badge_padding | default: 4 | plus: 0
+  assign pad_x = pad_y | times: 2
+  if pad_x < 8
+    assign pad_x = 8
+  endif
+-%}
+
+{%- if target_product != blank -%}
+  {%- liquid
+    assign is_new_meta = false
+    if target_product.metafields.custom.is_new.value == true
+      assign is_new_meta = true
+    endif
+
+    assign created_ts = target_product.created_at | date: '%s' | plus: 0
+    assign custom_text = target_product.metafields.custom.badge_text.value | default: '' | strip
+
+    assign new_label = block.settings.new_badge_text | default: 'New' | strip
+    if new_label == blank
+      assign new_label = 'New'
+    endif
+
+    assign sale_label = block.settings.sale_badge_text | default: 'Sale' | strip
+    if sale_label == blank
+      assign sale_label = 'Sale'
+    endif
+
+    assign low_stock_label = block.settings.low_stock_badge_text | default: 'Low Stock' | strip
+    if low_stock_label == blank
+      assign low_stock_label = 'Low Stock'
+    endif
+  -%}
+
+  <div
+    id="pb-block-{{ block.id }}"
+    class="pb-badges-root pb-align--{{ block.settings.alignment }} pb-layout--{{ block.settings.layout }}"
+    data-pb-block
+    data-pb-product-id="{{ target_product.id }}"
+    data-pb-selected-variant-id="{{ selected_variant.id }}"
+    style="
+      --pb-new-bg: {{ block.settings.new_bg_color }};
+      --pb-new-color: {{ block.settings.new_text_color }};
+      --pb-sale-bg: {{ block.settings.sale_bg_color }};
+      --pb-sale-color: {{ block.settings.sale_text_color }};
+      --pb-low-stock-bg: {{ block.settings.low_stock_bg_color }};
+      --pb-low-stock-color: {{ block.settings.low_stock_text_color }};
+      --pb-custom-bg: {{ block.settings.custom_bg_color }};
+      --pb-custom-color: {{ block.settings.custom_text_color }};
+      --pb-font-size: {{ block.settings.font_size }}px;
+      --pb-radius: {{ block.settings.border_radius }}px;
+      --pb-gap: {{ block.settings.badge_gap }}px;
+      --pb-pad-y: {{ pad_y }}px;
+      --pb-pad-x: {{ pad_x }}px;
+    "
+    {{ block.shopify_attributes }}
+  >
+    <div class="pb-badges-list" data-pb-list role="list" aria-label="{{ 'badges.aria_label' | t }}">
+      {%- render 'badge-renderer',
+        product: target_product,
+        variant: selected_variant,
+        settings: block.settings,
+        mode: 'html'
+      -%}
+    </div>
+
+    <script type="application/json" data-pb-config>
+      {
+        "enableNew": {{ block.settings.enable_new_badge | json }},
+        "enableSale": {{ block.settings.enable_sale_badge | json }},
+        "enableLowStock": {{ block.settings.enable_low_stock_badge | json }},
+        "enableCustom": {{ block.settings.enable_custom_badge | json }},
+        "newDays": {{ new_days | json }},
+        "lowStockThreshold": {{ low_stock_threshold | json }},
+        "newLabel": {{ new_label | json }},
+        "saleLabel": {{ sale_label | json }},
+        "lowStockLabel": {{ low_stock_label | json }},
+        "customText": {{ custom_text | json }},
+        "isNewMeta": {{ is_new_meta | json }},
+        "createdAtTs": {{ created_ts | json }}
+      }
+    </script>
+
+    <script type="application/json" data-pb-variants>
+      {
+        {%- for v in target_product.variants -%}
+          "{{ v.id }}": {
+            "price": {{ v.price | json }},
+            "compareAtPrice": {{ v.compare_at_price | json }},
+            "inventoryManagement": {{ v.inventory_management | json }},
+            "inventoryQuantity": {{ v.inventory_quantity | json }}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      }
+    </script>
+  </div>
+{%- elsif request.design_mode -%}
+  <div class="pb-badges-placeholder" {{ block.shopify_attributes }}>
+    {{ 'badges.design_mode_placeholder' | t }}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Product Badges",
+  "target": "section",
+  "stylesheet": "product-badges.css",
+  "javascript": "product-badges.js",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "autofill": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_new_badge",
+      "label": "Enable New badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_sale_badge",
+      "label": "Enable Sale badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_low_stock_badge",
+      "label": "Enable Low Stock badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_custom_badge",
+      "label": "Enable Custom metafield badge",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "new_days",
+      "label": "New product duration (days)",
+      "default": 30
+    },
+    {
+      "type": "number",
+      "id": "low_stock_threshold",
+      "label": "Low stock inventory threshold",
+      "default": 5
+    },
+    {
+      "type": "text",
+      "id": "new_badge_text",
+      "label": "New badge text",
+      "default": "New"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "default": "Sale"
+    },
+    {
+      "type": "text",
+      "id": "low_stock_badge_text",
+      "label": "Low Stock badge text",
+      "default": "Low Stock"
+    },
+    {
+      "type": "color",
+      "id": "new_bg_color",
+      "label": "New badge background",
+      "default": "#111827"
+    },
+    {
+      "type": "color",
+      "id": "new_text_color",
+      "label": "New badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "sale_bg_color",
+      "label": "Sale badge background",
+      "default": "#B91C1C"
+    },
+    {
+      "type": "color",
+      "id": "sale_text_color",
+      "label": "Sale badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "low_stock_bg_color",
+      "label": "Low Stock badge background",
+      "default": "#B45309"
+    },
+    {
+      "type": "color",
+      "id": "low_stock_text_color",
+      "label": "Low Stock badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "custom_bg_color",
+      "label": "Custom badge background",
+      "default": "#1D4ED8"
+    },
+    {
+      "type": "color",
+      "id": "custom_text_color",
+      "label": "Custom badge text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "Badge alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Badge layout",
+      "options": [
+        { "value": "horizontal", "label": "Horizontal" },
+        { "value": "vertical", "label": "Vertical" }
+      ],
+      "default": "horizontal"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "badge_gap",
+      "label": "Gap between badges",
+      "min": 2,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "badge_padding",
+      "label": "Badge padding",
+      "min": 2,
+      "max": 16,
+      "step": 1,
+      "unit": "px",
+      "default": 4
+    }
+  ]
+}
+{% endschema %}
+
